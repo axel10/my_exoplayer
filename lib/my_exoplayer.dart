@@ -71,6 +71,10 @@ class MyExoplayer {
     await _channel.invokeMethod('dispose');
   }
 
+  static Future<void> sayHello() async {
+    await _channel.invokeMethod('sayHello');
+  }
+
   // To listen to player state changes
   static void setPlayerStateListener(
       Function({

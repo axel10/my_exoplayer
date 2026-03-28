@@ -30,6 +30,10 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
         private var equalizer: Equalizer? = null
         private var bassBoost: BassBoost? = null
 
+        init {
+            System.loadLibrary("my_exoplayer")
+        }
+
         private val playerListener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_READY) {
@@ -149,6 +153,8 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
         }
     }
 
+    private external fun sayHelloFromCpp()
+
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
             "load" -> {
@@ -247,6 +253,10 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
             }
             "dispose" -> {
                 releasePlayer()
+                result.success(null)
+            }
+            "sayHello" -> {
+                sayHelloFromCpp()
                 result.success(null)
             }
             else -> {
