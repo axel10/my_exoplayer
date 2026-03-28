@@ -190,7 +190,6 @@ void EqualizerEngine::process(float* buffer, int numSamples, int channels) {
         mCurrentPreAmpLinear = tPreAmp;
     }
 
-    float maxBoostDb = 0.0f;
     for (auto& band : mBands) {
         float tFreq = band.targetFrequency.load(std::memory_order_relaxed);
         float tGain = band.targetGainDb.load(std::memory_order_relaxed);
@@ -225,17 +224,14 @@ void EqualizerEngine::process(float* buffer, int numSamples, int channels) {
         if (needsUpdate) {
             band.filter.setPeaking(band.currentFrequency, mSampleRate, band.currentGainDb, band.currentQ);
         }
-        
-        if (band.currentGainDb > 0) {
-            maxBoostDb = std::max(maxBoostDb, band.currentGainDb);
-        }
     }
 
-    // Auto Gain Staging compensation
-    float autoMakeupGainLinear = std::pow(10.0f, -maxBoostDb / 20.0f);
-    float totalGain = mCurrentPreAmpLinear * autoMakeupGainLinear;
+    // 移除之前的自动增益补偿(AGC)，直接使用前级增益(Pre-Amp)
+    // 防止因为某个频段被过度拉高导致全局音量被硬性压低，从而产生拖动时的"忽大忽小"感。
+    // 偶尔的溢出会由底部的软限制器(Soft Limiter)平滑处理
+    float totalGain = mCurrentPreAmpLinear;
 
-    // 2. 应用 Pre-Amp 和 补偿增益 
+    // 2. 应用 Pre-Amp 增益 
     if (totalGain != 1.0f) {
 #if USE_NEON_INTRINSICS
         float32x4_t vGain = vdupq_n_f32(totalGain);
