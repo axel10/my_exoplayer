@@ -7,6 +7,7 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import android.util.Log
 
 /**
  * An AudioProcessor that uses a native C++ Equalizer.
@@ -38,6 +39,7 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
         }
         
         // Native initialization
+        Log.d("CppEqualizer", "Configuring EQ. SampleRate: ${inputAudioFormat.sampleRate} Hz, Channels: ${inputAudioFormat.channelCount}")
         nativeInit(numBands, inputAudioFormat.sampleRate.toFloat(), inputAudioFormat.channelCount)
         isInitialized = true
         
