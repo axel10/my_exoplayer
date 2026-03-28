@@ -49,7 +49,7 @@ void BiquadFilter::process(float* buffer, int numSamples, int channels) {
     }
 }
 
-EqualizerEngine::EqualizerEngine() : mSampleRate(44100.0f) {}
+EqualizerEngine::EqualizerEngine() : mSampleRate(44100.0f), mPreAmpLinear(1.0f) {}
 
 void EqualizerEngine::init(int numBands, float sampleRate) {
     std::lock_guard<std::mutex> lock(mBandMutex);
@@ -104,9 +104,40 @@ void EqualizerEngine::updateBandFilter(int index) {
     mBands[index].filter.setPeaking(mBands[index].frequency, mSampleRate, mBands[index].gainDb, mBands[index].Q);
 }
 
+void EqualizerEngine::setPreAmp(float gainDb) {
+    std::lock_guard<std::mutex> lock(mBandMutex);
+    mPreAmpLinear = std::pow(10.0f, gainDb / 20.0f);
+}
+
 void EqualizerEngine::process(float* buffer, int numSamples, int channels) {
     std::lock_guard<std::mutex> lock(mBandMutex);
+
+    // Apply Pre-Amp first
+    int totalSamples = numSamples * channels;
+    for (int i = 0; i < totalSamples; ++i) {
+        buffer[i] *= mPreAmpLinear;
+    }
+
     for (auto& band : mBands) {
         band.filter.process(buffer, numSamples, channels);
+    }
+
+    // 防止破音 (Soft Limiter)
+    // 软限制器：在 0.8 范围内保持线性，超过 0.8 时使用平滑的过渡曲线约束在 [-1.0, 1.0] 的安全范围内
+    for (int i = 0; i < totalSamples; ++i) {
+        float x = buffer[i];
+        float abs_x = std::abs(x);
+        
+        if (abs_x <= 0.8f) {
+            // Linear region up to 0.8
+            continue; 
+        } else {
+            // Soft-knee limiting for the remaining region above 0.8
+            float diff = abs_x - 0.8f;
+            // The mapping function below asymptotically approaches 1.0 as diff approaches infinity
+            // For a smooth roll-off mapping starting at 0.8: max value = 0.8 + 0.2 = 1.0
+            float shaped = 0.8f + diff / (1.0f + diff / 0.2f);
+            buffer[i] = (x > 0.0f) ? shaped : -shaped;
+        }
     }
 }

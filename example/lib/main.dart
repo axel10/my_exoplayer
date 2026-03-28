@@ -44,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isAdvancedEq = true;
   int _advancedBandCount = 10;
   List<double> _advancedBandGains = List.filled(10, 0.0);
+  double _advancedPreAmp = 0.0;
 
   int _systemBandCount = 5;
   List<double> _systemBandGains = List.filled(5, 0.0);
@@ -95,6 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _updateEq() async {
     if (_isAdvancedEq) {
       await MyExoplayer.setCppEqualizerEnabled(true);
+      await MyExoplayer.setCppEqualizerPreAmp(_advancedPreAmp);
       await MyExoplayer.setCppEqualizerBandCount(_advancedBandCount);
       await MyExoplayer.setCppEqualizerConfig(bandGains: _advancedBandGains);
     } else {
@@ -374,26 +376,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Bass Boost',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              Text(
+                _isAdvancedEq ? 'Pre-Amp (Master Gain)' : 'Bass Boost',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
               ),
-              Slider(
-                value: _bassBoost,
-                min: 0,
-                max: 15,
-                divisions: 15,
-                label: '${_bassBoost.toInt()} dB',
-                onChanged: _isAdvancedEq ? null : (val) {
-                  setSheetState(() => _bassBoost = val);
-                  setState(() => _bassBoost = val);
-                  _updateEq();
-                },
-                activeColor: Colors.blueAccent,
-              ),
-              const Text(
-                'Bass Boost only available in System EQ',
-                style: TextStyle(fontSize: 10, color: Colors.white38, fontStyle: FontStyle.italic),
+              if (_isAdvancedEq)
+                Slider(
+                  value: _advancedPreAmp,
+                  min: -20,
+                  max: 20,
+                  divisions: 40,
+                  label: '${_advancedPreAmp.toInt()} dB',
+                  onChanged: (val) {
+                    setSheetState(() => _advancedPreAmp = val);
+                    setState(() => _advancedPreAmp = val);
+                    _updateEq();
+                  },
+                  activeColor: Colors.purpleAccent,
+                )
+              else
+                Slider(
+                  value: _bassBoost,
+                  min: 0,
+                  max: 15,
+                  divisions: 15,
+                  label: '${_bassBoost.toInt()} dB',
+                  onChanged: (val) {
+                    setSheetState(() => _bassBoost = val);
+                    setState(() => _bassBoost = val);
+                    _updateEq();
+                  },
+                  activeColor: Colors.blueAccent,
+                ),
+              Text(
+                _isAdvancedEq 
+                    ? 'Lower Pre-Amp if you boost bands heavily to avoid audio soft clipping.' 
+                    : 'Bass Boost only available in System EQ',
+                style: const TextStyle(fontSize: 10, color: Colors.white38, fontStyle: FontStyle.italic),
               ),
               const SizedBox(height: 16),
             ],

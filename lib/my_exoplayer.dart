@@ -75,6 +75,12 @@ class MyExoplayer {
     });
   }
 
+  static Future<void> setCppEqualizerPreAmp(double gainDb) async {
+    await _channel.invokeMethod('setCppEqualizerPreAmp', {
+      'gainDb': gainDb,
+    });
+  }
+
   static Future<void> setCppEqualizerBandCount(int count) async {
     await _channel.invokeMethod('setCppEqualizerBandCount', {'count': count});
   }

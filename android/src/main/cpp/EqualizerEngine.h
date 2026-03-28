@@ -41,10 +41,12 @@ public:
     void setBandGain(int index, float gainDb);
     void setBandFrequency(int index, float frequency);
     void setBandQ(int index, float Q);
+    void setPreAmp(float gainDb);
     void process(float* buffer, int numSamples, int channels);
 
 private:
     float mSampleRate;
+    float mPreAmpLinear;
     std::mutex mBandMutex;
     std::vector<EqualizerBand> mBands;
     void updateBandFilter(int index);

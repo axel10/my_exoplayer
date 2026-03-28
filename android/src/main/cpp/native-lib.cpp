@@ -23,6 +23,14 @@ Java_com_example_my_1exoplayer_MyExoplayerPlugin_nativeSetBandGain(JNIEnv *env, 
     }
 }
 
+extern "C"
+JNIEXPORT void JNICALL
+Java_com_example_my_1exoplayer_MyExoplayerPlugin_nativeSetPreAmp(JNIEnv *env, jobject thiz, jfloat gainDb) {
+    if (gEqualizer) {
+        gEqualizer->setPreAmp(gainDb);
+    }
+}
+
 // These are called by CppEqualizerProcessor
 extern "C"
 JNIEXPORT void JNICALL

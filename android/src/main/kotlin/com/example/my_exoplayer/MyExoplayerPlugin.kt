@@ -163,6 +163,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
 
     private external fun sayHelloFromCpp()
     private external fun nativeSetBandGain(index: Int, gainDb: Float)
+    private external fun nativeSetPreAmp(gainDb: Float)
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
@@ -268,6 +269,11 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
                         nativeSetBandGain(i, bandGains[i].toFloat())
                     }
                 }
+                result.success(null)
+            }
+            "setCppEqualizerPreAmp" -> {
+                val gainDb = call.argument<Double>("gainDb")?.toFloat() ?: 0f
+                nativeSetPreAmp(gainDb)
                 result.success(null)
             }
             "setCppEqualizerBandCount" -> {
