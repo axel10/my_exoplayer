@@ -118,7 +118,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
 
         val audioAttributes = androidx.media3.common.AudioAttributes.Builder()
             .setUsage(androidx.media3.common.C.USAGE_MEDIA)
-            .setContentType(androidx.media3.common.C.CONTENT_TYPE_MUSIC)
+            .setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
         player = ExoPlayer.Builder(safeContext, renderersFactory)
@@ -162,6 +162,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
                 if (url != null) {
                     val mediaItem = MediaItem.fromUri(Uri.parse(url))
                     player?.setMediaItem(mediaItem)
+                    player?.playWhenReady = false // Ensure it doesn't auto-play
                     player?.prepare()
                     result.success(null)
                 } else {

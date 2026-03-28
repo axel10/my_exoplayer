@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:my_exoplayer/my_exoplayer.dart';
 
 void main() {
@@ -27,15 +28,84 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _isPlaying = false;
+  String? _selectedFile;
+  String _playerState = 'IDLE';
+
+  @override
+  void initState() {
+    super.initState();
+    MyExoplayer.setPlayerStateListener(({
+      required String state,
+      required bool isPlaying,
+      required int durationMs,
+      required int positionMs,
+    }) {
+      if (mounted) {
+        setState(() {
+          _playerState = state;
+          _isPlaying = isPlaying;
+        });
+      }
+    });
+  }
+
+  Future<void> _pickFile() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(type: FileType.audio);
+      if (result != null && result.files.single.path != null) {
+        final path = result.files.single.path!;
+        setState(() {
+          _selectedFile = path;
+          _isPlaying = false; // Reset play state when new file is selected
+        });
+        await MyExoplayer.load(path);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('File loaded, ready to play!')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error picking file: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _togglePlay() async {
+    if (_selectedFile == null) return;
+    try {
+      if (_isPlaying) {
+        await MyExoplayer.pause();
+      } else {
+        await MyExoplayer.play();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black87,
       appBar: AppBar(
-        title: const Text('Android Native Demo'),
+        title: const Text('MyExoplayer Demo'),
         centerTitle: true,
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -53,55 +123,35 @@ class HomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(
-                Icons.code,
+                Icons.music_note,
                 size: 80,
                 color: Colors.blueAccent,
               ),
               const SizedBox(height: 24),
-              const Text(
-                'C++ JNI Integration',
-                style: TextStyle(
-                  fontSize: 24,
+              Text(
+                _selectedFile != null
+                    ? (_selectedFile!.split('/').last.split('\\').last)
+                    : 'No music selected',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Calling native code from Flutter',
-                style: TextStyle(
-                  fontSize: 16,
+              Text(
+                'State: $_playerState',
+                style: const TextStyle(
+                  fontSize: 14,
                   color: Colors.white70,
                 ),
               ),
               const SizedBox(height: 48),
               ElevatedButton.icon(
-                onPressed: () async {
-                  try {
-                    await MyExoplayer.sayHello();
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Successfully called C++ Hello!'),
-                          backgroundColor: Colors.blueAccent.withOpacity(0.8),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Error: $e'),
-                          backgroundColor: Colors.redAccent,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  }
-                },
-                icon: const Icon(Icons.rocket_launch),
-                label: const Text('Print Hello from C++'),
+                onPressed: _pickFile,
+                icon: const Icon(Icons.file_open),
+                label: const Text('Select Music'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.blueAccent,
                   foregroundColor: Colors.white,
@@ -109,16 +159,25 @@ class HomeScreen extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  elevation: 8,
-                  textStyle: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
                 ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    onPressed: _selectedFile == null ? null : _togglePlay,
+                    iconSize: 64,
+                    icon: Icon(
+                      _isPlaying ? Icons.pause_circle_filled : Icons.play_circle_filled,
+                      color: _selectedFile == null ? Colors.grey : Colors.blueAccent,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
               const Text(
-                'Check Android Logcat for "MyExoplayerNative" tag',
+                'Wait for user to manually click play after selection',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.white38,
