@@ -30,19 +30,33 @@ android {
         }
     }
 
-    defaultConfig {
-        minSdk = 24
-        externalNativeBuild {
-            cmake {
-                cppFlags("")
-            }
-        }
-    }
+//    defaultConfig {
+//        minSdk = 24
+//        externalNativeBuild {
+//            cmake {
+//                cppFlags("")
+//            }
+//        }
+//    }
 
     externalNativeBuild {
         cmake {
             path("src/main/cpp/CMakeLists.txt")
             version = "3.22.1"
+        }
+    }
+
+    defaultConfig {
+        namespace = "com.example.my_exoplayer"
+        minSdk = 24
+
+        externalNativeBuild {
+            cmake {
+                // 开启 NEON
+                arguments("-DANDROID_ARM_NEON=ON")
+                // 移除 "-mfpu=neon" 和 "-mfloat-abi=softfp"
+                cppFlags("")
+            }
         }
     }
 
