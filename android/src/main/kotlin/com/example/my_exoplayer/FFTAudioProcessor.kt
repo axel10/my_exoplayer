@@ -30,56 +30,97 @@ class FFTAudioProcessor(private val fftSize: Int = 1024) : BaseAudioProcessor() 
     }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
+        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT && 
+            inputAudioFormat.encoding != C.ENCODING_PCM_FLOAT) {
             throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
         }
-        // We handle 16-bit PCM and return the same format
-        return inputAudioFormat
+        // Always output 16-bit PCM for wide compatibility with other processors and AudioTrack
+        return AudioFormat(inputAudioFormat.sampleRate, inputAudioFormat.channelCount, C.ENCODING_PCM_16BIT)
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         if (!inputBuffer.hasRemaining()) return
 
         val remaining = inputBuffer.remaining()
-        // We only process if we have enough data for one FFT frame
-        // PCM 16-bit is 2 bytes per sample. For Stereo, it's 4 bytes per frame.
-        val bytesPerFrame = 2 * inputAudioFormat.channelCount
+        val encoding = inputAudioFormat.encoding
+        val channelCount = inputAudioFormat.channelCount
         
-        // Simple implementation: just take the latest chunk of data
-        // For better results, we should use a sliding window/circular buffer
-        if (remaining >= fftSize * bytesPerFrame) {
+        // Bytes per sample: 2 for 16-bit, 4 for float
+        val bytesPerSample = if (encoding == C.ENCODING_PCM_16BIT) 2 else 4
+        val bytesPerFrame = bytesPerSample * channelCount
+        
+        // Output will always be 16-bit
+        val outputSize = if (encoding == C.ENCODING_PCM_FLOAT) {
+            (remaining / 4) * 2
+        } else {
+            remaining
+        }
+        val outputBuffer = replaceOutputBuffer(outputSize)
+
+        if (encoding == C.ENCODING_PCM_FLOAT) {
+            val floatBuffer = inputBuffer.asFloatBuffer()
+            val floatArray = FloatArray(floatBuffer.remaining())
+            floatBuffer.get(floatArray)
+            inputBuffer.position(inputBuffer.position() + remaining)
+            
+            // Process FFT if we have enough data
+            if (floatArray.size >= fftSize * channelCount) {
+                for (i in 0 until fftSize) {
+                    var sum = 0f
+                    for (c in 0 until channelCount) {
+                        sum += floatArray[i * channelCount + c]
+                    }
+                    fftBuffer[i] = (sum / channelCount) * window[i]
+                    fftBuffer[fftSize + i] = 0f
+                }
+                fft.realForwardFull(fftBuffer)
+                
+                val magnitudes = FloatArray(fftSize / 2)
+                for (i in 0 until fftSize / 2) {
+                    val real = fftBuffer[2 * i]
+                    val imag = fftBuffer[2 * i + 1]
+                    magnitudes[i] = sqrt(real * real + imag * imag) / fftSize
+                }
+                latestMagnitudes.set(magnitudes)
+            }
+            
+            // Convert everything to 16-bit for output
+            for (f in floatArray) {
+                // Clamp and convert
+                val clamped = if (f > 1f) 1f else if (f < -1f) -1f else f
+                outputBuffer.putShort((clamped * 32767.0f).toInt().toShort())
+            }
+        } else {
+            // 16-bit input
             val shortBuffer = inputBuffer.asShortBuffer()
             
-            for (i in 0 until fftSize) {
-                // Mix channels to mono for visualization
-                var sum = 0f
-                for (c in 0 until inputAudioFormat.channelCount) {
-                    if (shortBuffer.hasRemaining()) {
-                        sum += shortBuffer.get().toFloat()
+            // Process FFT if we have enough data
+            if (remaining >= fftSize * bytesPerFrame) {
+                for (i in 0 until fftSize) {
+                    var sum = 0f
+                    for (c in 0 until channelCount) {
+                        val index = i * channelCount + c
+                        if (index < shortBuffer.remaining()) {
+                            sum += shortBuffer.get(index).toFloat()
+                        }
                     }
+                    fftBuffer[i] = (sum / channelCount / 32768f) * window[i]
+                    fftBuffer[fftSize + i] = 0f
                 }
-                fftBuffer[i] = (sum / inputAudioFormat.channelCount) * window[i]
-                fftBuffer[fftSize + i] = 0f // Imaginary part
+                fft.realForwardFull(fftBuffer)
+                
+                val magnitudes = FloatArray(fftSize / 2)
+                for (i in 0 until fftSize / 2) {
+                    val real = fftBuffer[2 * i]
+                    val imag = fftBuffer[2 * i + 1]
+                    magnitudes[i] = sqrt(real * real + imag * imag) / fftSize
+                }
+                latestMagnitudes.set(magnitudes)
             }
             
-            // Perform in-place FFT
-            // JTransforms FloatFFT_1D.realForwardFull produces [r0, i0, r1, i1, ...]
-            fft.realForwardFull(fftBuffer)
-            
-            val magnitudes = FloatArray(fftSize / 2)
-            for (i in 0 until fftSize / 2) {
-                val real = fftBuffer[2 * i]
-                val imag = fftBuffer[2 * i + 1]
-                // Magnitude calculation
-                magnitudes[i] = sqrt(real * real + imag * imag) / fftSize
-            }
-            
-            latestMagnitudes.set(magnitudes)
+            // Pass through the original 16-bit data
+            outputBuffer.put(inputBuffer)
         }
-
-        // Pass through the original buffer
-        val outputBuffer = replaceOutputBuffer(inputBuffer.remaining())
-        outputBuffer.put(inputBuffer)
         outputBuffer.flip()
     }
 

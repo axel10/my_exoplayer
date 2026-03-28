@@ -67,6 +67,18 @@ class MyExoplayer {
     });
   }
 
+  static Future<void> setCppEqualizerConfig({
+    required List<double> bandGains,
+  }) async {
+    await _channel.invokeMethod('setCppEqualizerConfig', {
+      'bandGains': bandGains,
+    });
+  }
+
+  static Future<void> setCppEqualizerBandCount(int count) async {
+    await _channel.invokeMethod('setCppEqualizerBandCount', {'count': count});
+  }
+
   static Future<void> dispose() async {
     await _channel.invokeMethod('dispose');
   }

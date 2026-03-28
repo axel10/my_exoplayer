@@ -12,6 +12,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.util.EventLogger
 import com.linc.amplituda.Amplituda
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin
@@ -27,6 +28,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
         private var instance: MyExoplayerPlugin? = null
         private var player: ExoPlayer? = null
         private var fftProcessor: FFTAudioProcessor? = null
+        private var cppEqualizerProcessor: CppEqualizerProcessor? = null
         private var equalizer: Equalizer? = null
         private var bassBoost: BassBoost? = null
 
@@ -103,6 +105,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
         }
 
         fftProcessor = FFTAudioProcessor(1024)
+        cppEqualizerProcessor = CppEqualizerProcessor()
 
         val renderersFactory = object : DefaultRenderersFactory(safeContext) {
             override fun buildAudioSink(
@@ -111,7 +114,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink? {
                 return DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(fftProcessor!!))
+                    .setAudioProcessors(arrayOf(cppEqualizerProcessor!!, fftProcessor!!))
                     .build()
             }
         }
@@ -124,6 +127,8 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
         player = ExoPlayer.Builder(safeContext, renderersFactory)
             .setAudioAttributes(audioAttributes, true) // true to handle audio focus automatically
             .build()
+        
+        player?.addAnalyticsListener(EventLogger())
 
         attachListeners()
     }
@@ -154,6 +159,7 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
     }
 
     private external fun sayHelloFromCpp()
+    private external fun nativeSetBandGain(index: Int, gainDb: Float)
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
@@ -250,6 +256,20 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
                 val strength = (bassBoostDb * 1000 / 15.0).toInt().coerceIn(0, 1000).toShort()
                 bb.setStrength(strength)
 
+                result.success(null)
+            }
+            "setCppEqualizerConfig" -> {
+                val bandGains = call.argument<List<Double>>("bandGains")
+                if (bandGains != null) {
+                    for (i in 0 until bandGains.size) {
+                        nativeSetBandGain(i, bandGains[i].toFloat())
+                    }
+                }
+                result.success(null)
+            }
+            "setCppEqualizerBandCount" -> {
+                val count = call.argument<Int>("count") ?: 10
+                cppEqualizerProcessor?.setNumBands(count)
                 result.success(null)
             }
             "dispose" -> {
