@@ -180,20 +180,50 @@ void EqualizerEngine::setPreAmp(float gainDb) {
 
 void EqualizerEngine::process(float* buffer, int numSamples, int channels) {
     int totalSamples = numSamples * channels;
+    const float SMOOTH_FACTOR = 0.2f;
 
-    // 1. Thread-safe updates (lock-free)
-    mCurrentPreAmpLinear = mTargetPreAmpLinear.load(std::memory_order_relaxed);
+    // 1. Thread-safe updates (lock-free) and parameter smoothing
+    float tPreAmp = mTargetPreAmpLinear.load(std::memory_order_relaxed);
+    if (std::abs(tPreAmp - mCurrentPreAmpLinear) > 0.001f) {
+        mCurrentPreAmpLinear += SMOOTH_FACTOR * (tPreAmp - mCurrentPreAmpLinear);
+    } else {
+        mCurrentPreAmpLinear = tPreAmp;
+    }
+
     float maxBoostDb = 0.0f;
     for (auto& band : mBands) {
         float tFreq = band.targetFrequency.load(std::memory_order_relaxed);
         float tGain = band.targetGainDb.load(std::memory_order_relaxed);
         float tQ = band.targetQ.load(std::memory_order_relaxed);
 
-        if (tFreq != band.currentFrequency || tGain != band.currentGainDb || tQ != band.currentQ) {
+        bool needsUpdate = false;
+
+        if (std::abs(tFreq - band.currentFrequency) > 0.1f) {
+            band.currentFrequency += SMOOTH_FACTOR * (tFreq - band.currentFrequency);
+            needsUpdate = true;
+        } else if (band.currentFrequency != tFreq) {
             band.currentFrequency = tFreq;
+            needsUpdate = true;
+        }
+
+        if (std::abs(tGain - band.currentGainDb) > 0.01f) {
+            band.currentGainDb += SMOOTH_FACTOR * (tGain - band.currentGainDb);
+            needsUpdate = true;
+        } else if (band.currentGainDb != tGain) {
             band.currentGainDb = tGain;
+            needsUpdate = true;
+        }
+
+        if (std::abs(tQ - band.currentQ) > 0.01f) {
+            band.currentQ += SMOOTH_FACTOR * (tQ - band.currentQ);
+            needsUpdate = true;
+        } else if (band.currentQ != tQ) {
             band.currentQ = tQ;
-            band.filter.setPeaking(tFreq, mSampleRate, tGain, tQ);
+            needsUpdate = true;
+        }
+
+        if (needsUpdate) {
+            band.filter.setPeaking(band.currentFrequency, mSampleRate, band.currentGainDb, band.currentQ);
         }
         
         if (band.currentGainDb > 0) {
