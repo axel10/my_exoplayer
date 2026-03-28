@@ -34,12 +34,12 @@ Java_com_example_my_1exoplayer_MyExoplayerPlugin_nativeSetPreAmp(JNIEnv *env, jo
 // These are called by CppEqualizerProcessor
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_example_my_1exoplayer_CppEqualizerProcessor_nativeInit(JNIEnv *env, jobject thiz, jint numBands, jfloat sampleRate) {
-    LOGI("Initializing CppEqualizerProcessor with %d bands at %.1f Hz", numBands, sampleRate);
+Java_com_example_my_1exoplayer_CppEqualizerProcessor_nativeInit(JNIEnv *env, jobject thiz, jint numBands, jfloat sampleRate, jint channels) {
+    LOGI("Initializing CppEqualizerProcessor with %d bands at %.1f Hz, %d channels", numBands, sampleRate, channels);
     if (!gEqualizer) {
         gEqualizer = std::make_unique<EqualizerEngine>();
     }
-    gEqualizer->init(numBands, sampleRate);
+    gEqualizer->init(numBands, sampleRate, channels);
 }
 
 extern "C"

@@ -22,9 +22,10 @@ public:
     void process(float* buffer, int numSamples, int channels);
 
 private:
-    float b0, b1, b2, a1, a2;
-    std::vector<float> z1, z2; // For each channel
-    void updateZ(int channels);
+    double b0, b1, b2, a1, a2;
+    std::vector<double> z1, z2; // For each channel
+public:
+    void prepare(int channels);
 };
 
 struct EqualizerBand {
@@ -37,7 +38,7 @@ struct EqualizerBand {
 class EqualizerEngine {
 public:
     EqualizerEngine();
-    void init(int numBands, float sampleRate);
+    void init(int numBands, float sampleRate, int channels);
     void setBandGain(int index, float gainDb);
     void setBandFrequency(int index, float frequency);
     void setBandQ(int index, float Q);

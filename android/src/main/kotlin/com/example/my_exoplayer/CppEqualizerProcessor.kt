@@ -23,7 +23,7 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
     fun setNumBands(numBands: Int) {
         this.numBands = numBands
         if (isInitialized) {
-            nativeInit(numBands, currentSampleRate)
+            nativeInit(numBands, currentSampleRate, inputAudioFormat.channelCount)
         }
     }
 
@@ -38,7 +38,7 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
         }
         
         // Native initialization
-        nativeInit(numBands, inputAudioFormat.sampleRate.toFloat())
+        nativeInit(numBands, inputAudioFormat.sampleRate.toFloat(), inputAudioFormat.channelCount)
         isInitialized = true
         
         return AudioFormat(inputAudioFormat.sampleRate, inputAudioFormat.channelCount, C.ENCODING_PCM_FLOAT)
@@ -76,6 +76,6 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
         outputBuffer.flip()
     }
 
-    private external fun nativeInit(numBands: Int, sampleRate: Float)
+    private external fun nativeInit(numBands: Int, sampleRate: Float, channelCount: Int)
     private external fun nativeProcess(buffer: ByteBuffer, numSamples: Int, channels: Int)
 }
