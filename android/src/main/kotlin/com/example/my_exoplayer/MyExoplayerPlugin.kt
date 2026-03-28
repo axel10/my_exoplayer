@@ -129,6 +129,9 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
             .build()
         
         player?.addAnalyticsListener(EventLogger())
+        
+        // Initialize processors with 10 bands by default
+        cppEqualizerProcessor?.setNumBands(10)
 
         attachListeners()
     }
@@ -271,6 +274,41 @@ class MyExoplayerPlugin : FlutterPlugin, MethodCallHandler {
                 val count = call.argument<Int>("count") ?: 10
                 cppEqualizerProcessor?.setNumBands(count)
                 result.success(null)
+            }
+            "setCppEqualizerEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                cppEqualizerProcessor?.setEnabled(enabled)
+                
+                // If C++ EQ is enabled, disable system EQ to avoid double processing
+                if (enabled) {
+                    equalizer?.enabled = false
+                    bassBoost?.enabled = false
+                }
+                
+                result.success(null)
+            }
+            "getSystemEqualizerParams" -> {
+                ensureAudioEffects()
+                val eq = equalizer
+                if (eq == null) {
+                    result.error("EFFECT_ERROR", "Equalizer not initialized", null)
+                    return
+                }
+                
+                val numBands = eq.numberOfBands.toInt()
+                val frequencies = mutableListOf<Int>()
+                for (i in 0 until numBands) {
+                    frequencies.add(eq.getCenterFreq(i.toShort()))
+                }
+                
+                val range = eq.bandLevelRange
+                val params = mapOf(
+                    "numBands" to numBands,
+                    "frequencies" to frequencies,
+                    "minLevel" to range[0].toInt(),
+                    "maxLevel" to range[1].toInt()
+                )
+                result.success(params)
             }
             "dispose" -> {
                 releasePlayer()

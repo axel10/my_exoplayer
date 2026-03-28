@@ -79,6 +79,16 @@ class MyExoplayer {
     await _channel.invokeMethod('setCppEqualizerBandCount', {'count': count});
   }
 
+  static Future<void> setCppEqualizerEnabled(bool enabled) async {
+    await _channel.invokeMethod('setCppEqualizerEnabled', {'enabled': enabled});
+  }
+
+  static Future<Map<String, dynamic>?> getSystemEqualizerParams() async {
+    final Map<dynamic, dynamic>? result =
+        await _channel.invokeMethod('getSystemEqualizerParams');
+    return result?.cast<String, dynamic>();
+  }
+
   static Future<void> dispose() async {
     await _channel.invokeMethod('dispose');
   }

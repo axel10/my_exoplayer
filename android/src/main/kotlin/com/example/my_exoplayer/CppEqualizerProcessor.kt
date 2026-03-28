@@ -16,6 +16,7 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
 
     private var numBands = 10
     private var isInitialized = false
+    private var isEnabled = false
 
     private var currentSampleRate = 44100f
 
@@ -24,6 +25,10 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
         if (isInitialized) {
             nativeInit(numBands, currentSampleRate)
         }
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        this.isEnabled = enabled
     }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
@@ -64,7 +69,9 @@ class CppEqualizerProcessor : BaseAudioProcessor() {
         }
         
         // Let native layer process in-place on the output buffer directly
-        nativeProcess(outputBuffer, numSamples / inputAudioFormat.channelCount, inputAudioFormat.channelCount)
+        if (isEnabled) {
+            nativeProcess(outputBuffer, numSamples / inputAudioFormat.channelCount, inputAudioFormat.channelCount)
+        }
         
         outputBuffer.flip()
     }
