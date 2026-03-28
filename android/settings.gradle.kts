@@ -1,1 +1,1 @@
-rootProject.name = 'my_exoplayer'
+rootProject.name = "my_exoplayer"

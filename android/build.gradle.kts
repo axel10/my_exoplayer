@@ -1,35 +1,16 @@
-group = "com.example.my_exoplayer"
-version = "1.0-SNAPSHOT"
-
-buildscript {
-    val kotlinVersion = "2.2.20"
-    repositories {
-        google()
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath("com.android.tools.build:gradle:8.11.1")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
-    }
-}
-
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
-
 plugins {
     id("com.android.library")
     id("kotlin-android")
 }
 
+group = "com.example.my_exoplayer"
+version = "1.0-SNAPSHOT"
+
 android {
     namespace = "com.example.my_exoplayer"
 
-    compileSdk = 36
+    // Use compileSdk from the Flutter SDK when possible, or a reasonable default
+    compileSdk = 35 
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -58,9 +39,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.useJUnitPlatform()
-
                 it.outputs.upToDateWhen { false }
-
                 it.testLogging {
                     events("passed", "skipped", "failed", "standardOut", "standardError")
                     showStandardStreams = true
@@ -71,6 +50,20 @@ android {
 }
 
 dependencies {
+    val media3_version = "1.9.3" // Please check Google Maven for the latest version
+
+    // Core playback engine
+    implementation("androidx.media3:media3-exoplayer:$media3_version")
+
+    // UI Components (e.g. PlayerView, control panels)
+    implementation("androidx.media3:media3-ui:$media3_version")
+
+    // Base common classes
+    implementation("androidx.media3:media3-common:$media3_version")
+
+    implementation("com.github.wendykierp:JTransforms:3.2")
+    implementation("com.github.lincollincol:Amplituda:2.3.1")
+
     testImplementation("org.jetbrains.kotlin:kotlin-test")
     testImplementation("org.mockito:mockito-core:5.0.0")
 }
